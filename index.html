@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>สถิติรถอ้อยเข้าโรงงาน | TIS</title>
+<title>TIS CaneFlow | Cane Intake & Logistics Monitor</title>
 <meta name="theme-color" content="#14532d">
-<meta name="application-name" content="รถอ้อย TIS">
+<meta name="application-name" content="TIS CaneFlow">
 <meta name="format-detection" content="telephone=no">
-<meta name="description" content="ระบบนำเสนอข้อมูลสถิติรถอ้อยเข้าโรงงาน TIS Cane Intake Monitor">
+<meta name="description" content="TIS CaneFlow – ระบบติดตามการรับอ้อยและการขนส่งเข้าสู่โรงงานแบบเรียลไทม์">
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1">
@@ -15,30 +15,30 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="รถอ้อย TIS">
+<meta name="apple-mobile-web-app-title" content="TIS CaneFlow">
 <!-- default = แถบสถานะ iOS ไม่ทับเนื้อหา exec (black-translucent จะดันหน้า exec ขึ้นไปใต้แถบสถานะ) -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root {
-    --brand:#14532d; --brand-d:#0f3d22; --cream:#f3f7ec; --ink:#1f2937; --muted:#5b6472;
+    --brand:#123B35; --brand-d:#0B2926; --cream:#F2F5F3; --ink:#182522; --muted:#65736F;
     --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
     --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; width:100%; background:#fff; overflow:hidden; overscroll-behavior:none;
+  html, body { margin:0; height:100%; width:100%; background:#F4F7F6; overflow:hidden; overscroll-behavior:none;
     font-family:"Sarabun","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
   button { font-family:inherit; touch-action:manipulation; }
 
   /* ---------- โครงหน้า: iframe เต็มจอ ไม่มีแถบหัวของตัวครอบ ---------- */
   #app { position:fixed; inset:0; height:100vh; height:100dvh; display:flex; flex-direction:column; background:#fff;
     }
-  #bar { flex:none; display:flex; align-items:center; gap:10px; min-height:52px; padding:calc(6px + var(--sat)) calc(10px + var(--sar)) 6px calc(10px + var(--sal)); background:var(--brand); color:#fff; border-bottom:3px solid #f2b233; }
-  #bar img { width:36px; height:36px; border-radius:9px; }
+  #bar { flex:none; display:flex; align-items:center; gap:10px; min-height:52px; padding:calc(6px + var(--sat)) calc(10px + var(--sar)) 6px calc(10px + var(--sal)); background:linear-gradient(105deg,#0B2926 0%,#123B35 58%,#1D5147 100%); color:#fff; border-bottom:3px solid #C9A34A; box-shadow:0 2px 12px rgba(11,41,38,.16); }
+  #bar img { width:38px; height:38px; border-radius:10px; border:1px solid rgba(255,255,255,.24); }
   #bar .t { flex:1; min-width:0; line-height:1.25; white-space:nowrap; }
   #bar b,#bar small { display:block; overflow:hidden; text-overflow:ellipsis; }
-  #bar b { font-size:15px; } #bar small { font-size:12px; opacity:.8; }
+  #bar b { font-size:15px; letter-spacing:.1px; } #bar small { font-size:11px; opacity:.82; letter-spacing:.65px; text-transform:uppercase; }
   #bar button { flex:none; min-width:40px; height:40px; padding:0 12px; border:0; border-radius:10px; background:rgba(255,255,255,.14); color:#fff; font-weight:700; cursor:pointer; }
-  #bar #b-install { background:#f2b233; color:#1f2937; } #bar [hidden] { display:none; }
+  #bar #b-install { background:#C9A34A; color:#17231F; } #bar [hidden] { display:none; }
   #bar svg { width:20px; height:20px; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
   #stage { flex:1; min-height:0; background:#fff; padding:0 var(--sar) 0 var(--sal); }
   body:not(.show-ib) #stage { padding-bottom:var(--sab); }
@@ -46,7 +46,7 @@
   #frame.on { opacity:1; }
 
   /* ---------- แถบแนะนำติดตั้ง: อยู่ "ใต้" แอป ดันพื้นที่ขึ้น ไม่ทับหน้า exec ---------- */
-  #ib { flex:none; overflow:hidden; max-height:0; opacity:0; background:var(--cream); border-top:1px solid #cfdcb4; color:var(--brand-d);
+  #ib { flex:none; overflow:hidden; max-height:0; opacity:0; background:#F2F5F3; border-top:1px solid #D6DFDA; color:var(--brand-d);
     padding:0 12px; transition:max-height .35s ease, opacity .35s ease, padding .35s ease; }
   body.show-ib #ib { max-height:420px; opacity:1; padding:10px 12px calc(10px + var(--sab)); }
   #ib .row { display:flex; align-items:center; gap:10px; }
@@ -66,10 +66,10 @@
 
   /* ---------- Splash ---------- */
   #splash { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px;
-    background:radial-gradient(circle at 50% 30%,#ffffff 0%,var(--cream) 55%,#dbe8c2 100%); transition:opacity .6s ease, visibility .6s; }
+    background:radial-gradient(circle at 50% 25%,#FFFFFF 0%,#F2F5F3 58%,#DCE7E1 100%); transition:opacity .6s ease, visibility .6s; }
   #splash.out { opacity:0; visibility:hidden; pointer-events:none; }
   #splash img { width:112px; height:112px; border-radius:28px; box-shadow:0 12px 32px rgba(15,61,34,.28); animation:pop .9s ease-out both, float 2.4s ease-in-out .9s infinite; }
-  #splash h1 { margin:6px 0 0; font-size:24px; color:var(--brand-d); }
+  #splash h1 { margin:6px 0 0; font-size:23px; color:var(--brand-d); letter-spacing:.1px; }
   #splash p { margin:0; font-size:16px; color:var(--muted); }
   .bar { width:140px; height:7px; background:#d7e3c0; border-radius:4px; overflow:hidden; position:relative; margin-top:6px; }
   .bar i { position:absolute; left:0; width:48px; height:100%; background:var(--brand); border-radius:4px; animation:bar 1.3s infinite linear; will-change:transform; }
@@ -99,6 +99,37 @@
   #toast button { min-height:44px; padding:0 18px; border:0; border-radius:12px; background:#f2b233; color:#1f2937; font-weight:700; font-size:16px; cursor:pointer; }
   #hint { position:fixed; left:50%; bottom:calc(24px + var(--sab)); transform:translateX(-50%); z-index:130; width:max-content; max-width:90vw; padding:10px 18px; border-radius:999px; background:#1f2937; color:#fff; font-size:14px; text-align:center; visibility:hidden; }
   #hint.show { visibility:visible; }
+
+  /* ---------- TIS CaneFlow | Industrial interface refinement ---------- */
+  #bar { min-height:58px; padding-left:calc(14px + var(--sal)); padding-right:calc(12px + var(--sar)); gap:12px; }
+  #bar button { border:1px solid rgba(255,255,255,.16); border-radius:9px; }
+  #bar #b-install { border:0; }
+  #stage { background:#F4F7F6; }
+  #frame { background:#F4F7F6; }
+  #ib { border-top-color:#D6DFDA; }
+  #ib .go { background:#123B35; border-radius:8px; }
+  #ib .x { border-radius:8px; }
+  #splash img { border-radius:24px; box-shadow:0 10px 28px rgba(11,41,38,.18); }
+  #splash h1 { font-weight:800; letter-spacing:.15px; }
+  #splash p { font-size:13px; letter-spacing:1.15px; text-transform:uppercase; color:#65736F; }
+  .bar { background:#DDE6E1; }
+  .bar i { background:#123B35; }
+  .msg { background:#F7F9F8; }
+  .msg h3 { color:#123B35; font-weight:800; }
+  .msg p { font-size:15px; }
+  .big { background:#123B35; border-radius:9px; box-shadow:0 5px 14px rgba(11,41,38,.16); font-size:16px; }
+  .link { color:#123B35; }
+  #toast { border-radius:10px; border:1px solid rgba(255,255,255,.08); }
+  #toast button { background:#C9A34A; border-radius:8px; }
+  #hint { border-radius:8px; }
+  @media (min-width:900px) {
+    #bar { padding-left:20px; padding-right:20px; }
+    #bar .t b { font-size:16px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -106,12 +137,12 @@
 <div id="app">
   <header id="bar">
     <img src="icon-192.png?v=1" alt="">
-    <div class="t"><b>สถิติรถอ้อยเข้าโรงงาน</b><small>TIS Cane Intake Monitor</small></div>
+    <div class="t"><b>TIS CaneFlow</b><small>CANE INTAKE &amp; LOGISTICS MONITOR</small></div>
     <button id="b-install" hidden>ติดตั้งแอป</button>
     <button id="b-reload" aria-label="รีเฟรชข้อมูล"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
   </header>
   <div id="stage">
-    <iframe id="frame" title="สถิติรถอ้อยเข้าโรงงาน"
+    <iframe id="frame" title="TIS CaneFlow – Cane Intake &amp; Logistics Monitor"
       allow="camera *; microphone *; geolocation *; clipboard-read *; clipboard-write *; fullscreen *; autoplay *"
       src="https://script.google.com/macros/s/AKfycbwA1NH3LtYscuMKX_IG0BY2RoFU0CB7nP1JmsD9EDT27UmzaToYnW76oTLMcJMRpZgp/exec"></iframe>
   </div>
@@ -119,12 +150,12 @@
   <aside id="ib" role="region" aria-label="ติดตั้งแอป">
     <div class="row">
       <img src="icon-192.png?v=1" alt="">
-      <div class="txt"><b>ติดตั้งเป็นแอปบนเครื่องนี้</b><small id="ib-sub">เปิดเร็ว เต็มจอ ไม่ต้องพิมพ์ลิงก์</small></div>
+      <div class="txt"><b>เพิ่ม TIS CaneFlow ลงในอุปกรณ์</b><small id="ib-sub">เข้าใช้งานได้รวดเร็ว ผ่านหน้าจอหลักของอุปกรณ์</small></div>
       <button class="go" id="ib-go">ติดตั้ง</button>
       <button class="x" id="ib-x" aria-label="ไว้ทีหลัง">×</button>
     </div>
     <ol id="steps"></ol>
-    <button class="never" id="ib-never">ติดตั้งแล้ว / ไม่ต้องแจ้งอีก</button>
+    <button class="never" id="ib-never">ติดตั้งแล้ว / ไม่ต้องแสดงข้อความนี้อีก</button>
   </aside>
 </div>
 
@@ -132,40 +163,40 @@
 
 <div id="splash">
   <img src="icon-512.png?v=1" alt="สถิติรถอ้อยเข้าโรงงาน">
-  <h1>สถิติรถอ้อยเข้าโรงงาน</h1>
-  <p>TIS Cane Intake Monitor</p>
+  <h1>TIS CaneFlow</h1>
+  <p>Cane Intake &amp; Logistics Monitor</p>
   <div class="bar"><i></i></div>
 </div>
 
 <div id="offline" class="msg">
   <img src="icon-192.png?v=1" alt="">
-  <h3>ไม่มีสัญญาณอินเทอร์เน็ต</h3>
-  <p>กรุณาตรวจสอบสัญญาณมือถือหรือ Wi-Fi แล้วกดปุ่มด้านล่างเพื่อลองใหม่</p>
-  <button class="big" id="btn-retry">ลองใหม่อีกครั้ง</button>
+  <h3>ไม่สามารถเชื่อมต่อระบบได้</h3>
+  <p>กรุณาตรวจสอบการเชื่อมต่อเครือข่าย แล้วเลือก “ลองเชื่อมต่ออีกครั้ง”</p>
+  <button class="big" id="btn-retry">ลองเชื่อมต่ออีกครั้ง</button>
 </div>
 
 <div id="slow" class="msg">
   <img src="icon-192.png?v=1" alt="">
-  <h3>กำลังโหลดช้ากว่าปกติ</h3>
-  <p>สัญญาณอาจไม่ค่อยดี กรุณารอสักครู่ หรือกดลองใหม่อีกครั้ง</p>
-  <button class="big" id="btn-slow-retry">ลองใหม่อีกครั้ง</button>
-  <a class="link" id="btn-open-tab" target="_blank" rel="noopener">เปิดในเบราว์เซอร์</a>
+  <h3>ระบบกำลังประมวลผล</h3>
+  <p>สัญญาณอาจไม่ค่อยดี กรุณารอสักครู่ หรือกดลองเชื่อมต่ออีกครั้ง</p>
+  <button class="big" id="btn-slow-retry">ลองเชื่อมต่ออีกครั้ง</button>
+  <a class="link" id="btn-open-tab" target="_blank" rel="noopener">เปิดผ่านเบราว์เซอร์</a>
 </div>
 
 <div id="inapp" class="msg">
   <img src="icon-192.png?v=1" alt="">
-  <h3>กรุณาเปิดด้วยเบราว์เซอร์หลัก</h3>
-  <p>หน้านี้เปิดอยู่ในแอปอื่น (เช่น LINE/Facebook) จึงติดตั้งแอปไม่ได้ และบางฟังก์ชันอาจใช้งานไม่ครบ</p>
+  <h3>กรุณาเปิดผ่านเว็บเบราว์เซอร์</h3>
+  <p>เพื่อให้ใช้งานระบบและติดตั้ง WebApp ได้ครบถ้วน กรุณาเปิดผ่าน Safari หรือ Chrome</p>
   <ol class="ol">
     <li>แตะ <b>⋯</b> หรือไอคอนเบราว์เซอร์ที่มุมจอ</li>
     <li>เลือก <b>เปิดใน Safari</b> (iPhone) หรือ <b>เปิดใน Chrome</b> (Android)</li>
   </ol>
-  <button class="big" id="btn-copy">คัดลอกลิงก์</button>
+  <button class="big" id="btn-copy">คัดลอก URL ระบบ</button>
   <a class="link" id="btn-inapp-skip" href="#">ใช้งานต่อในหน้านี้</a>
 </div>
 
-<div id="hint" role="status">ปุ่มย้อนกลับถูกปิดไว้ ใช้เมนูภายในแอป</div>
-<div id="toast" role="status"><span>มีเวอร์ชันใหม่พร้อมใช้งาน</span><button id="btn-update">อัปเดต</button></div>
+<div id="hint" role="status">ใช้เมนูภายในระบบเพื่อย้อนกลับ</div>
+<div id="toast" role="status"><span>มีเวอร์ชันระบบใหม่พร้อมใช้งาน</span><button id="btn-update">อัปเดต</button></div>
 
 <script>
 (() => {
@@ -191,7 +222,7 @@
     $('btn-copy').onclick = async () => {
       const url = location.origin + location.pathname;
       try { await navigator.clipboard.writeText(url); $('btn-copy').textContent = 'คัดลอกแล้ว ✓'; }
-      catch (e) { prompt('คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์', url); }
+      catch (e) { prompt('คัดลอก URL ระบบนี้ไปเปิดผ่านเบราว์เซอร์', url); }
     };
   }
 

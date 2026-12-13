@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>สถิติรถอ้อยเข้าโรงงาน | TIS</title>
+<meta name="theme-color" content="#14532d">
+<meta name="application-name" content="รถอ้อย TIS">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="ระบบนำเสนอข้อมูลสถิติรถอ้อยเข้าโรงงาน TIS Cane Intake Monitor">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="รถอ้อย TIS">
+<!-- default = แถบสถานะ iOS ไม่ทับเนื้อหา exec (black-translucent จะดันหน้า exec ขึ้นไปใต้แถบสถานะ) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --brand:#14532d; --brand-d:#0f3d22; --cream:#f3f7ec; --ink:#1f2937; --muted:#5b6472;
+    --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+    --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; width:100%; background:#fff; overflow:hidden; overscroll-behavior:none;
+    font-family:"Sarabun","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+  button { font-family:inherit; touch-action:manipulation; }
+
+  /* ---------- โครงหน้า: iframe เต็มจอ ไม่มีแถบหัวของตัวครอบ ---------- */
+  #app { position:fixed; inset:0; height:100vh; height:100dvh; display:flex; flex-direction:column; background:#fff;
+    }
+  #bar { flex:none; display:flex; align-items:center; gap:10px; min-height:52px; padding:calc(6px + var(--sat)) calc(10px + var(--sar)) 6px calc(10px + var(--sal)); background:var(--brand); color:#fff; border-bottom:3px solid #f2b233; }
+  #bar img { width:36px; height:36px; border-radius:9px; }
+  #bar .t { flex:1; min-width:0; line-height:1.25; white-space:nowrap; }
+  #bar b,#bar small { display:block; overflow:hidden; text-overflow:ellipsis; }
+  #bar b { font-size:15px; } #bar small { font-size:12px; opacity:.8; }
+  #bar button { flex:none; min-width:40px; height:40px; padding:0 12px; border:0; border-radius:10px; background:rgba(255,255,255,.14); color:#fff; font-weight:700; cursor:pointer; }
+  #bar #b-install { background:#f2b233; color:#1f2937; } #bar [hidden] { display:none; }
+  #bar svg { width:20px; height:20px; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #stage { flex:1; min-height:0; background:#fff; padding:0 var(--sar) 0 var(--sal); }
+  body:not(.show-ib) #stage { padding-bottom:var(--sab); }
+  #frame { display:block; width:100%; height:100%; border:0; background:#fff; opacity:0; transition:opacity .5s ease; }
+  #frame.on { opacity:1; }
+
+  /* ---------- แถบแนะนำติดตั้ง: อยู่ "ใต้" แอป ดันพื้นที่ขึ้น ไม่ทับหน้า exec ---------- */
+  #ib { flex:none; overflow:hidden; max-height:0; opacity:0; background:var(--cream); border-top:1px solid #cfdcb4; color:var(--brand-d);
+    padding:0 12px; transition:max-height .35s ease, opacity .35s ease, padding .35s ease; }
+  body.show-ib #ib { max-height:420px; opacity:1; padding:10px 12px calc(10px + var(--sab)); }
+  #ib .row { display:flex; align-items:center; gap:10px; }
+  #ib .row img { flex:none; width:40px; height:40px; border-radius:10px; box-shadow:0 2px 6px rgba(15,61,34,.25); }
+  #ib .txt { flex:1; min-width:0; line-height:1.3; }
+  #ib .txt b { display:block; font-size:15px; }
+  #ib .txt small { display:block; font-size:12.5px; color:var(--muted); }
+  #ib .go { flex:none; line-height:1.5; min-height:38px; padding:0 18px; border:0; border-radius:999px; background:var(--brand); color:#fff; font-weight:700; font-size:14px; cursor:pointer; }
+  #ib .go:active { transform:scale(.96); }
+  #ib .x { flex:none; width:38px; height:38px; border:0; border-radius:50%; background:transparent; color:var(--muted); font-size:24px; line-height:1; cursor:pointer; }
+  #steps { display:none; margin:10px 0 0; padding:0 0 0 22px; font-size:14.5px; line-height:1.85; color:var(--ink); }
+  #steps svg { width:18px; height:18px; vertical-align:-3px; stroke:var(--brand); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  body.manual #steps { display:block; }
+  body.manual #ib-go { display:none; }
+  #ib .never { display:block; margin:6px 0 0 auto; padding:6px 4px; border:0; background:none; color:var(--muted); font-size:12.5px; text-decoration:underline; cursor:pointer; }
+  @media (min-width:900px){ #ib{padding-left:max(12px,calc(50% - 320px));padding-right:max(12px,calc(50% - 320px))} }
+
+  /* ---------- Splash ---------- */
+  #splash { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px;
+    background:radial-gradient(circle at 50% 30%,#ffffff 0%,var(--cream) 55%,#dbe8c2 100%); transition:opacity .6s ease, visibility .6s; }
+  #splash.out { opacity:0; visibility:hidden; pointer-events:none; }
+  #splash img { width:112px; height:112px; border-radius:28px; box-shadow:0 12px 32px rgba(15,61,34,.28); animation:pop .9s ease-out both, float 2.4s ease-in-out .9s infinite; }
+  #splash h1 { margin:6px 0 0; font-size:24px; color:var(--brand-d); }
+  #splash p { margin:0; font-size:16px; color:var(--muted); }
+  .bar { width:140px; height:7px; background:#d7e3c0; border-radius:4px; overflow:hidden; position:relative; margin-top:6px; }
+  .bar i { position:absolute; left:0; width:48px; height:100%; background:var(--brand); border-radius:4px; animation:bar 1.3s infinite linear; will-change:transform; }
+  @keyframes bar { from { transform:translateX(-48px); } to { transform:translateX(140px); } }
+  @keyframes pop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @keyframes float { 50% { transform:translateY(-6px); } }
+
+  /* ---------- ข้อความเต็มจอ (ออฟไลน์ / โหลดช้า / เปิดในแอปอื่น) แสดงเฉพาะเมื่อจำเป็น ---------- */
+  .msg { position:fixed; inset:0; z-index:80; display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:#fff; text-align:center; padding:28px; }
+  body.off #offline, body.slow:not(.off) #slow { display:flex; }
+  #loggedout { z-index:150; } body.loggedout #loggedout { display:flex; }
+  #inapp { z-index:200; } body.inapp #inapp { display:flex; }
+  .ol { margin:0; padding:0 0 0 22px; text-align:left; font-size:17px; color:var(--ink); line-height:1.9; max-width:340px; }
+  .msg img { width:84px; height:84px; border-radius:20px; }
+  .msg h3 { margin:4px 0 0; font-size:22px; color:var(--ink); }
+  .msg p { margin:0; font-size:17px; color:var(--muted); line-height:1.5; max-width:340px; }
+  .big { min-height:54px; padding:0 30px; border:0; border-radius:16px; background:var(--brand); color:#fff; font-weight:700; font-size:18px; cursor:pointer; box-shadow:0 8px 20px rgba(15,61,34,.35); }
+  .big:active { transform:scale(.97); }
+  .link { color:var(--brand-d); font-size:16px; font-weight:600; text-decoration:underline; padding:10px; }
+
+  /* ---------- แจ้งเวอร์ชันใหม่ (โผล่เฉพาะตอนมีอัปเดต) ---------- */
+  #toast { position:fixed; left:12px; right:12px; bottom:calc(16px + var(--sab)); z-index:120; max-width:456px; margin:0 auto; display:flex; align-items:center; gap:12px;
+    background:#1f2937; color:#fff; border-radius:16px; padding:12px 12px 12px 18px; font-size:16px; box-shadow:0 10px 30px rgba(0,0,0,.3);
+    transform:translateY(150%); visibility:hidden; transition:transform .4s cubic-bezier(.2,.8,.2,1), visibility .4s; }
+  #toast.show { transform:none; visibility:visible; }
+  #toast span { flex:1; }
+  #toast button { min-height:44px; padding:0 18px; border:0; border-radius:12px; background:#f2b233; color:#1f2937; font-weight:700; font-size:16px; cursor:pointer; }
+  #hint { position:fixed; left:50%; bottom:calc(24px + var(--sab)); transform:translateX(-50%); z-index:130; width:max-content; max-width:90vw; padding:10px 18px; border-radius:999px; background:#1f2937; color:#fff; font-size:14px; text-align:center; visibility:hidden; }
+  #hint.show { visibility:visible; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header id="bar">
+    <img src="icon-192.png?v=1" alt="">
+    <div class="t"><b>สถิติรถอ้อยเข้าโรงงาน</b><small>TIS Cane Intake Monitor</small></div>
+    <button id="b-install" hidden>ติดตั้งแอป</button>
+    <button id="b-reload" aria-label="รีเฟรชข้อมูล"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+  </header>
+  <div id="stage">
+    <iframe id="frame" title="สถิติรถอ้อยเข้าโรงงาน"
+      allow="camera *; microphone *; geolocation *; clipboard-read *; clipboard-write *; fullscreen *; autoplay *"
+      src="https://script.google.com/macros/s/AKfycbwA1NH3LtYscuMKX_IG0BY2RoFU0CB7nP1JmsD9EDT27UmzaToYnW76oTLMcJMRpZgp/exec"></iframe>
+  </div>
+
+  <aside id="ib" role="region" aria-label="ติดตั้งแอป">
+    <div class="row">
+      <img src="icon-192.png?v=1" alt="">
+      <div class="txt"><b>ติดตั้งเป็นแอปบนเครื่องนี้</b><small id="ib-sub">เปิดเร็ว เต็มจอ ไม่ต้องพิมพ์ลิงก์</small></div>
+      <button class="go" id="ib-go">ติดตั้ง</button>
+      <button class="x" id="ib-x" aria-label="ไว้ทีหลัง">×</button>
+    </div>
+    <ol id="steps"></ol>
+    <button class="never" id="ib-never">ติดตั้งแล้ว / ไม่ต้องแจ้งอีก</button>
+  </aside>
+</div>
+
+<noscript><div class="msg" style="display:flex"><h3>ต้องเปิดใช้งาน JavaScript</h3><a class="link" href="https://script.google.com/macros/s/AKfycbwA1NH3LtYscuMKX_IG0BY2RoFU0CB7nP1JmsD9EDT27UmzaToYnW76oTLMcJMRpZgp/exec">เปิดระบบโดยตรง</a></div></noscript>
+
+<div id="splash">
+  <img src="icon-512.png?v=1" alt="สถิติรถอ้อยเข้าโรงงาน">
+  <h1>สถิติรถอ้อยเข้าโรงงาน</h1>
+  <p>TIS Cane Intake Monitor</p>
+  <div class="bar"><i></i></div>
+</div>
+
+<div id="offline" class="msg">
+  <img src="icon-192.png?v=1" alt="">
+  <h3>ไม่มีสัญญาณอินเทอร์เน็ต</h3>
+  <p>กรุณาตรวจสอบสัญญาณมือถือหรือ Wi-Fi แล้วกดปุ่มด้านล่างเพื่อลองใหม่</p>
+  <button class="big" id="btn-retry">ลองใหม่อีกครั้ง</button>
+</div>
+
+<div id="slow" class="msg">
+  <img src="icon-192.png?v=1" alt="">
+  <h3>กำลังโหลดช้ากว่าปกติ</h3>
+  <p>สัญญาณอาจไม่ค่อยดี กรุณารอสักครู่ หรือกดลองใหม่อีกครั้ง</p>
+  <button class="big" id="btn-slow-retry">ลองใหม่อีกครั้ง</button>
+  <a class="link" id="btn-open-tab" target="_blank" rel="noopener">เปิดในเบราว์เซอร์</a>
+</div>
+
+<div id="inapp" class="msg">
+  <img src="icon-192.png?v=1" alt="">
+  <h3>กรุณาเปิดด้วยเบราว์เซอร์หลัก</h3>
+  <p>หน้านี้เปิดอยู่ในแอปอื่น (เช่น LINE/Facebook) จึงติดตั้งแอปไม่ได้ และบางฟังก์ชันอาจใช้งานไม่ครบ</p>
+  <ol class="ol">
+    <li>แตะ <b>⋯</b> หรือไอคอนเบราว์เซอร์ที่มุมจอ</li>
+    <li>เลือก <b>เปิดใน Safari</b> (iPhone) หรือ <b>เปิดใน Chrome</b> (Android)</li>
+  </ol>
+  <button class="big" id="btn-copy">คัดลอกลิงก์</button>
+  <a class="link" id="btn-inapp-skip" href="#">ใช้งานต่อในหน้านี้</a>
+</div>
+
+<div id="hint" role="status">ปุ่มย้อนกลับถูกปิดไว้ ใช้เมนูภายในแอป</div>
+<div id="toast" role="status"><span>มีเวอร์ชันใหม่พร้อมใช้งาน</span><button id="btn-update">อัปเดต</button></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const body = document.body, frame = $('frame'), splash = $('splash');
+  const APP_URL = frame.getAttribute('src');
+  const ua = navigator.userAgent;
+  const standalone = ['standalone','minimal-ui','window-controls-overlay','fullscreen'].some(m => matchMedia('(display-mode: ' + m + ')').matches) || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(ua);
+  const isFirefox = /firefox|fxios/i.test(ua);
+  const isMacSafari = !isIOS && /macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|chromium|edg|opr|firefox/i.test(ua);
+  $('btn-open-tab').href = APP_URL;
+
+  /* ---------- เบราว์เซอร์ในแอป (LINE / Facebook / IG ฯลฯ) ติดตั้งไม่ได้ ---------- */
+  const inApp = !standalone && /Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|TikTok|Twitter/i.test(ua);
+  if (inApp) {
+    if (/Line\//i.test(ua) && !/[?&]openExternalBrowser=1/.test(location.search)) {
+      location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'openExternalBrowser=1' + location.hash);
+    }
+    body.classList.add('inapp');
+    $('btn-inapp-skip').onclick = e => { e.preventDefault(); body.classList.remove('inapp'); };
+    $('btn-copy').onclick = async () => {
+      const url = location.origin + location.pathname;
+      try { await navigator.clipboard.writeText(url); $('btn-copy').textContent = 'คัดลอกแล้ว ✓'; }
+      catch (e) { prompt('คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์', url); }
+    };
+  }
+
+  /* ---------- Splash + ตรวจโหลดช้า ---------- */
+  const t0 = Date.now();
+  let shown = false, ready = false, slowTimer = null, offerFn = () => {};
+  const reveal = () => {
+    if (shown) return; shown = true;
+    clearTimeout(slowTimer); body.classList.remove('slow');
+    setTimeout(() => {
+      frame.classList.add('on'); splash.classList.add('out');
+      setTimeout(() => { splash.remove(); ready = true; setTimeout(() => offerFn(), 800); }, 700);
+    }, Math.max(0, 900 - (Date.now() - t0)));
+  };
+  const armSlow = () => { clearTimeout(slowTimer); slowTimer = setTimeout(() => { if (!shown) body.classList.add('slow'); }, 12000); };
+  frame.addEventListener('load', () => { clearTimeout(slowTimer); body.classList.remove('slow'); reveal(); });
+  setTimeout(() => { if (!shown) reveal(); }, 8000);
+  armSlow();
+
+  const reload = () => { body.classList.remove('slow'); frame.src = APP_URL; armSlow(); };
+  $('btn-slow-retry').onclick = reload;
+
+  /* ---------- Offline ---------- */
+  const net = () => body.classList.toggle('off', !navigator.onLine);
+  addEventListener('online', () => { net(); reload(); });
+  addEventListener('offline', net); net();
+  $('btn-retry').onclick = () => { if (navigator.onLine) { body.classList.remove('off'); reload(); } };
+
+  /* ---------- แนะนำติดตั้งแอป (ครั้งแรกที่เข้าใช้) ----------
+     - Chrome / Edge / Samsung / Opera (Android + PC): ปุ่ม "ติดตั้ง" เรียกหน้าต่างติดตั้งของระบบ
+     - iPhone/iPad (Safari, Chrome, Edge, Firefox), Safari บน Mac, Firefox บน Android: แสดงขั้นตอนติดตั้งสั้น ๆ
+     - Firefox บน PC / ติดตั้งแล้ว / เปิดจากไอคอนแอป: ไม่แสดงอะไร (ใช้งานผ่านเบราว์เซอร์ได้ตามปกติ) */
+  const KEY = 'tiscane-install-dismissed', IKEY = 'tiscane-installed', WEEK = 7 * 864e5;
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  const SHARE = '<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  const manualSteps = () => {
+    if (isIOS) return ['แตะปุ่ม <b>แชร์</b> ' + SHARE + ' (แถบล่าง หรือเมนู ⋯ ของเบราว์เซอร์)',
+                       'เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> — ถ้าไม่เห็นให้เลื่อนลง/แตะ <b>ดูเพิ่มเติม</b> (ถ้าเบราว์เซอร์นี้ไม่มีเมนู ให้เปิดด้วย Safari)',
+                       'แตะ <b>เพิ่ม</b>'];
+    if (isAndroid && isFirefox) return ['แตะเมนู <b>⋮</b> ของ Firefox', 'เลือก <b>ติดตั้ง</b>', 'ยืนยันการติดตั้ง'];
+    if (isMacSafari) return ['เมนู <b>ไฟล์</b> (File) บนแถบด้านบน', 'เลือก <b>เพิ่มลงใน Dock</b>', 'กด <b>เพิ่ม</b>'];
+    return null;
+  };
+  const steps = manualSteps();
+  let deferred = null, installedElsewhere = false;
+
+  const dismissed = () => Date.now() - (+store.get(KEY) || 0) < WEEK;
+  const flagged = () => store.get(IKEY) === '1';
+  const canOffer = () => !standalone && !inApp && !installedElsewhere && !flagged() && !dismissed() && (!!deferred || !!steps);
+  const hide = () => body.classList.remove('show-ib');
+  const show = () => {
+    if (!ready || !canOffer()) return;
+    if (!deferred && steps) {
+      $('steps').innerHTML = steps.map(s => '<li>' + s + '</li>').join('');
+      body.classList.add('manual');
+      $('ib-sub').textContent = 'ทำตามขั้นตอนด้านล่าง ใช้เวลาไม่ถึงนาที';
+    } else body.classList.remove('manual');
+    body.classList.add('show-ib');
+  };
+  offerFn = show;
+
+  // ปุ่ม "ติดตั้งแอป" บนแถบหัว: เปิดคำแนะนำได้เสมอ แม้เคยกดปิดแถบไว้
+  if (!standalone && !inApp && steps) $('b-install').hidden = false;
+  $('b-install').onclick = () => { store.del(KEY); store.del(IKEY); installedElsewhere = false; show(); };
+  $('b-reload').onclick = reload;
+
+  /* ---------- กันปุ่มย้อนกลับ ----------
+     เบราว์เซอร์ยอมรับประวัติที่เพิ่มหลังผู้ใช้แตะจอแล้วเท่านั้น จึงเติม "ชั้นกัน" ตอนแตะ */
+  const guard = () => { if (!(history.state && history.state.guard)) history.pushState({ guard: 1 }, ''); };
+  history.replaceState({ base: 1 }, ''); guard();
+  addEventListener('pointerdown', guard, true);
+  addEventListener('keydown', guard, true);
+  addEventListener('blur', () => setTimeout(guard, 0));      // แตะภายในหน้า Apps Script (iframe)
+  let hintTimer;
+  addEventListener('popstate', () => {
+    guard(); window.focus();
+    $('hint').classList.add('show'); clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => $('hint').classList.remove('show'), 2200);
+  });
+  let updating = false;
+  addEventListener('beforeunload', e => { if (!updating) { e.preventDefault(); e.returnValue = ''; } });
+
+  if (standalone) store.set(IKEY, '1');
+  if (!standalone && navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(a => { if (a && a.length) { installedElsewhere = true; store.set(IKEY, '1'); hide(); } }).catch(() => {});
+  }
+
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e; $('b-install').hidden = false;
+    store.del(IKEY); installedElsewhere = false;      // เบราว์เซอร์ยืนยันว่ายังไม่ได้ติดตั้ง
+    show();
+  });
+  addEventListener('appinstalled', () => { store.set(IKEY, '1'); deferred = null; hide(); $('b-install').hidden = true; });
+
+  $('ib-go').onclick = async () => {
+    if (!deferred) return;
+    hide();
+    deferred.prompt();
+    const { outcome } = await deferred.userChoice;
+    if (outcome !== 'accepted') store.set(KEY, Date.now());
+    deferred = null;
+  };
+  $('ib-x').onclick = () => { store.set(KEY, Date.now()); hide(); };          // ไว้ทีหลัง (เว้น 7 วัน)
+  $('ib-never').onclick = () => { store.set(IKEY, '1'); hide(); };            // ไม่ต้องแจ้งอีก
+
+  /* ---------- Service Worker + แจ้งอัปเดต ---------- */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        const prompt = w => { $('toast').classList.add('show'); $('btn-update').onclick = () => w.postMessage('SKIP_WAITING'); };
+        if (reg.waiting && navigator.serviceWorker.controller) prompt(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+          const w = reg.installing;
+          w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) prompt(w); });
+        });
+        setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+      }).catch(() => {});
+    });
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      reloading = true; updating = true; location.reload();
+    });
+  }
+})();
+</script>
+</body>
+</html>
